@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offset Dome Block — Volume Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue-50:  #eff6ff;
+    --blue-100: #dbeafe;
+    --blue-200: #bfdbfe;
+    --blue-300: #93c5fd;
+    --blue-400: #60a5fa;
+    --blue-500: #3b82f6;
+    --blue-600: #2563eb;
+    --blue-700: #1d4ed8;
+    --blue-800: #1e40af;
+    --blue-900: #0c1e4a;
+    --ink:      #0b1220;
+    --muted:    #64748b;
+    --glass:    rgba(255, 255, 255, 0.72);
+    --border:   rgba(37, 99, 235, 0.18);
+    --shadow-lg: 0 20px 60px rgba(12, 30, 74, 0.18);
+    --shadow-sm: 0 4px 16px rgba(12, 30, 74, 0.08);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #c7dcff 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #a8c5ff 0%, transparent 55%),
+      linear-gradient(180deg, #f4f8ff 0%, #ffffff 50%, #eaf2ff 100%);
+    min-height: 100vh;
+  }
+
+  /* ---- Navbar ---- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(14px);
+    background: rgba(255,255,255,0.7);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1240px; margin: 0 auto;
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--blue-800); }
+  .brand-dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--blue-500), var(--blue-800));
+    box-shadow: 0 6px 18px rgba(37,99,235,0.45);
+  }
+  .nav a {
+    color: var(--blue-700); text-decoration: none; font-weight: 600; font-size: 14px;
+    margin-left: 18px;
+  }
+
+  /* ---- Hero ---- */
+  .hero {
+    max-width: 1240px; margin: 36px auto 12px; padding: 0 24px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--blue-100); color: var(--blue-800);
+    font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    border: 1px solid var(--blue-200);
+  }
+  .pill::before {
+    content:""; width:8px; height:8px; border-radius:50%;
+    background: var(--blue-600); box-shadow: 0 0 0 4px rgba(37,99,235,0.18);
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 44px);
+    margin: 14px 0 8px; letter-spacing: -0.025em; line-height: 1.1;
+    background: linear-gradient(120deg, var(--blue-900), var(--blue-600));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 16px; max-width: 680px; }
+
+  /* ---- Layout ---- */
+  main {
+    max-width: 1240px; margin: 24px auto 64px; padding: 0 24px;
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px;
+  }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 26px;
+    box-shadow: var(--shadow-lg);
+  }
+  .card h2 {
+    margin: 0 0 6px; color: var(--blue-900);
+    font-size: 18px; letter-spacing: -0.01em;
+  }
+  .card .hint { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+
+  .group-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--blue-600);
+    margin: 18px 0 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .group-title::after {
+    content:""; flex:1; height:1px;
+    background: linear-gradient(to right, var(--blue-200), transparent);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 12px; font-weight: 600; color: var(--blue-900); }
+  .input-wrap {
+    position: relative;
+    display: flex; align-items: center;
+  }
+  .input-wrap .unit {
+    position: absolute; right: 12px; font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 11px 38px 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--blue-200);
+    background: rgba(255,255,255,0.85);
+    font-size: 15px; font-family: inherit; color: var(--ink);
+    transition: border 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--blue-600);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    background: white;
+  }
+
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  button {
+    flex: 1;
+    padding: 13px 18px;
+    background: linear-gradient(120deg, var(--blue-600), var(--blue-800));
+    color: white; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(37,99,235,0.35);
+    transition: transform 0.1s, box-shadow 0.15s, filter 0.15s;
+  }
+  button:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  button:active { transform: translateY(0); }
+  button.ghost {
+    background: transparent; color: var(--blue-700);
+    border: 1px solid var(--blue-300); box-shadow: none;
+  }
+
+  .error { color: #b91c1c; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* ---- 3D viewer ---- */
+  .viewer {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 20%, #ffffff 0%, #e9f1ff 45%, #c7dcff 100%);
+    border: 1px solid var(--blue-200);
+    aspect-ratio: 4 / 3;
+    box-shadow: inset 0 0 60px rgba(37,99,235,0.08);
+  }
+  #three-canvas { width: 100%; height: 100%; display: block; }
+  .viewer-overlay {
+    position: absolute; left: 12px; bottom: 12px;
+    background: rgba(12,30,74,0.78); color: #dbeafe;
+    font-size: 11px; padding: 6px 10px; border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em;
+    backdrop-filter: blur(4px);
+  }
+  .viewer-tag {
+    position: absolute; right: 12px; top: 12px;
+    background: rgba(255,255,255,0.85); color: var(--blue-800);
+    font-size: 11px; padding: 6px 10px; border-radius: 999px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid var(--blue-200);
+  }
+
+  /* ---- Result ---- */
+  .formula {
+    background: linear-gradient(135deg, #0b1220, #0c1e4a);
+    color: #cfe1ff; padding: 14px 16px; border-radius: 12px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 13px;
+    line-height: 1.55; margin-top: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .formula .op { color: #93c5fd; }
+
+  .totals { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .stat {
+    background: white; border: 1px solid var(--blue-100);
+    border-radius: 12px; padding: 12px; box-shadow: var(--shadow-sm);
+  }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+  .stat .v { font-size: 16px; color: var(--blue-900); font-weight: 700; margin-top: 4px; font-family: 'JetBrains Mono', monospace; }
+  .stat.sub .v { color: #b91c1c; }
+
+  .total-card {
+    margin-top: 14px;
+    background: linear-gradient(120deg, var(--blue-600), var(--blue-800));
+    color: white; border-radius: 14px; padding: 18px 20px;
+    display: flex; align-items: baseline; justify-content: space-between;
+    box-shadow: 0 14px 30px rgba(37,99,235,0.35);
+  }
+  .total-card .label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.9; font-weight: 600; }
+  .total-card .value { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+
+  footer {
+    text-align: center; color: var(--muted);
+    font-size: 12px; padding: 0 24px 32px;
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>OffsetDome&nbsp;Studio</span>
+    </div>
+    <div>
+      <a href="#calculator">Calculator</a>
+      <a href="#about">About</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="pill">.NET 10 &middot; HTML &middot; Three.js</span>
+  <h1>Offset Dome Block<br/>Volume Calculator</h1>
+  <p class="sub">
+    A modern web app for measuring a unique composite solid: a rectangular block,
+    an off-centre half-ellipsoid dome, and a vertical cylindrical bore. Adjust the
+    dimensions and watch the 3D model update in real time.
+  </p>
+</section>
+
+<main id="calculator">
+  <section class="card">
+    <h2>Dimensions</h2>
+    <div class="hint">All measurements are in metres. The 3D preview updates as you type.</div>
+
+    <div class="group-title">Rectangular base block</div>
+    <div class="grid-3">
+      <div class="field">
+        <label for="L">Length (L)</label>
+        <div class="input-wrap"><input id="L" type="number" step="any" value="2" /><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="W">Width (W)</label>
+        <div class="input-wrap"><input id="W" type="number" step="any" value="1.5" /><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="H">Height (H)</label>
+        <div class="input-wrap"><input id="H" type="number" step="any" value="0.8" /><span class="unit">m</span></div>
+      </div>
+    </div>
+
+    <div class="group-title">Offset half-ellipsoid dome</div>
+    <div class="grid-3">
+      <div class="field">
+        <label for="a">Semi-axis a</label>
+        <div class="input-wrap"><input id="a" type="number" step="any" value="0.9" /><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="b">Semi-axis b</label>
+        <div class="input-wrap"><input id="b" type="number" step="any" value="0.6" /><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label for="c">Semi-axis c</label>
+        <div class="input-wrap"><input id="c" type="number" step="any" value="0.4" /><span class="unit">m</span></div>
+      </div>
+    </div>
+
+    <div class="group-title">Vertical cylindrical bore</div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="r">Bore radius (r)</label>
+        <div class="input-wrap"><input id="r" type="number" step="any" value="0.15" /><span class="unit">m</span></div>
+      </div>
+      <div class="field">
+        <label>Total dimensions</label>
+        <div class="input-wrap"><input id="summary" type="text" disabled style="padding:11px 12px;border-radius:12px;border:1px solid var(--blue-200);background:rgba(255,255,255,0.6);font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--blue-800);" /></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="calcBtn">Calculate volume</button>
+      <button id="resetBtn" class="ghost" type="button">Reset</button>
+    </div>
+    <div id="error" class="error"></div>
+  </section>
+
+  <section class="card">
+    <h2>3D Preview</h2>
+    <div class="hint">Drag to rotate &middot; scroll to zoom</div>
+
+    <div class="viewer">
+      <canvas id="three-canvas"></canvas>
+      <div class="viewer-tag">Live 3D</div>
+      <div class="viewer-overlay" id="overlay">L 2.00 &times; W 1.50 &times; H 0.80</div>
+    </div>
+
+    <h2 style="margin-top:22px;">Result</h2>
+    <div class="formula">
+      V = (L <span class="op">&middot;</span> W <span class="op">&middot;</span> H)
+      <span class="op">+</span> (2/3) <span class="op">&middot;</span> &pi;
+      <span class="op">&middot;</span> a <span class="op">&middot;</span> b <span class="op">&middot;</span> c
+      <span class="op">&minus;</span> (&pi; <span class="op">&middot;</span> r&sup2;
+      <span class="op">&middot;</span> H)
+    </div>
+
+    <div class="totals">
+      <div class="stat"><div class="k">Block</div><div class="v" id="rBlock">—</div></div>
+      <div class="stat"><div class="k">Dome (+)</div><div class="v" id="rDome">—</div></div>
+      <div class="stat sub"><div class="k">Bore (−)</div><div class="v" id="rBore">—</div></div>
+    </div>
+
+    <div class="total-card">
+      <div class="label">Total volume</div>
+      <div class="value" id="rTotal">—</div>
+    </div>
+  </section>
+</main>
+
+<footer id="about">Built with ASP.NET Core (.NET 10) &middot; HTML / CSS / JS &middot; Three.js for live 3D preview.</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Three.js scene ----------
+  const canvas = $('three-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = null;
+
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
+  camera.position.set(3.2, 2.8, 4.2);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 1.5;
+  controls.maxDistance = 12;
+  controls.target.set(0, 0.4, 0);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xdfeaff, 0.55));
+  const key = new THREE.DirectionalLight(0xffffff, 1.05);
+  key.position.set(4, 6, 5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -5; key.shadow.camera.right = 5;
+  key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x6aa3ff, 0.5);
+  rim.position.set(-4, 3, -3);
+  scene.add(rim);
+
+  // Ground disc
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(6, 64),
+    new THREE.ShadowMaterial({ opacity: 0.18 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.001;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Subtle grid
+  const grid = new THREE.GridHelper(8, 32, 0x93c5fd, 0xc7dcff);
+  grid.material.opacity = 0.35;
+  grid.material.transparent = true;
+  scene.add(grid);
+
+  // Materials
+  const blockMat = new THREE.MeshStandardMaterial({
+    color: 0x2563eb, roughness: 0.45, metalness: 0.05
+  });
+  const domeMat = new THREE.MeshStandardMaterial({
+    color: 0x60a5fa, roughness: 0.35, metalness: 0.1
+  });
+  const boreMat = new THREE.MeshStandardMaterial({
+    color: 0x0c1e4a, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide
+  });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x0c1e4a, transparent: true, opacity: 0.35 });
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  function clearGroup(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+  }
+
+  // Build the Offset Dome Block geometry
+  // Block centred at origin on XZ, sitting on ground (y=0).
+  // Dome offset on top, bore drilled vertically.
+  function buildModel(L, W, H, a, b, c, r) {
+    clearGroup(group);
+
+    // --- Block ---
+    const blockGeo = new THREE.BoxGeometry(L, H, W);
+    const block = new THREE.Mesh(blockGeo, blockMat);
+    block.position.y = H / 2;
+    block.castShadow = true;
+    block.receiveShadow = true;
+    group.add(block);
+
+    const blockEdges = new THREE.LineSegments(new THREE.EdgesGeometry(blockGeo), edgeMat);
+    blockEdges.position.copy(block.position);
+    group.add(blockEdges);
+
+    // --- Dome (half-ellipsoid) offset on top ---
+    // Place so dome footprint is offset by ~25% of the remaining margin.
+    const offX = Math.max(-(L/2 - a), Math.min(L/2 - a, (L/2 - a) * 0.45));
+    const offZ = Math.max(-(W/2 - b), Math.min(W/2 - b, -(W/2 - b) * 0.45));
+    const domeGeo = new THREE.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+    domeGeo.scale(a, c, b);
+    const dome = new THREE.Mesh(domeGeo, domeMat);
+    dome.position.set(offX, H, offZ);
+    dome.castShadow = true;
+    dome.receiveShadow = true;
+    group.add(dome);
+
+    const domeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(domeGeo, 25), edgeMat);
+    domeEdges.position.copy(dome.position);
+    group.add(domeEdges);
+
+    // --- Bore (cylindrical hole) -- shown as a dark inset cylinder ---
+    if (r > 0) {
+      const safeR = Math.min(r, Math.min(L, W) / 2 - 0.001);
+      const boreGeo = new THREE.CylinderGeometry(safeR, safeR, H + 0.002, 48, 1, true);
+      const bore = new THREE.Mesh(boreGeo, boreMat);
+      // place bore at opposite offset for visual interest, clamped inside block
+      const bx = Math.max(-(L/2 - safeR), Math.min(L/2 - safeR, -offX * 0.6));
+      const bz = Math.max(-(W/2 - safeR), Math.min(W/2 - safeR, -offZ * 0.6));
+      bore.position.set(bx, H / 2, bz);
+      group.add(bore);
+
+      // dark cap to read as a hole from above
+      const capGeo = new THREE.CircleGeometry(safeR, 48);
+      const cap = new THREE.Mesh(capGeo, boreMat);
+      cap.rotation.x = -Math.PI / 2;
+      cap.position.set(bx, H + 0.001, bz);
+      group.add(cap);
+    }
+
+    // Recentre group so model sits nicely
+    const maxDim = Math.max(L, W, H + c);
+    controls.target.set(0, (H + c) / 2, 0);
+    camera.lookAt(controls.target);
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    renderer.setSize(rect.width, rect.height, false);
+    camera.aspect = rect.width / rect.height;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // ---------- Form & API ----------
+  function readInputs() {
+    return {
+      length:        parseFloat($('L').value),
+      width:         parseFloat($('W').value),
+      height:        parseFloat($('H').value),
+      domeSemiAxisA: parseFloat($('a').value),
+      domeSemiAxisB: parseFloat($('b').value),
+      domeSemiAxisC: parseFloat($('c').value),
+      boreRadius:    parseFloat($('r').value)
+    };
+  }
+
+  function updatePreview() {
+    const i = readInputs();
+    if ([i.length,i.width,i.height,i.domeSemiAxisA,i.domeSemiAxisB,i.domeSemiAxisC,i.boreRadius].some(v => !isFinite(v) || v < 0)) return;
+    if (i.length<=0||i.width<=0||i.height<=0||i.domeSemiAxisA<=0||i.domeSemiAxisB<=0||i.domeSemiAxisC<=0) return;
+    buildModel(i.length, i.width, i.height, i.domeSemiAxisA, i.domeSemiAxisB, i.domeSemiAxisC, Math.max(0, i.boreRadius));
+    $('summary').value = `L ${i.length} × W ${i.width} × H ${i.height}`;
+    $('overlay').textContent = `L ${i.length.toFixed(2)} × W ${i.width.toFixed(2)} × H ${i.height.toFixed(2)}`;
+  }
+
+  async function calculate() {
+    $('error').textContent = '';
+    const payload = readInputs();
+    try {
+      const resp = await fetch('/api/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        $('error').textContent = data.error || 'Calculation failed.';
+        return;
+      }
+      $('rBlock').textContent = data.blockVolume.toFixed(4) + ' m³';
+      $('rDome').textContent  = '+ ' + data.domeVolume.toFixed(4) + ' m³';
+      $('rBore').textContent  = '− ' + data.boreVolume.toFixed(4) + ' m³';
+      $('rTotal').textContent = data.totalVolume.toFixed(4) + ' m³';
+    } catch (e) {
+      $('error').textContent = 'Network error: ' + e.message;
+    }
+  }
+
+  const defaults = { L:2, W:1.5, H:0.8, a:0.9, b:0.6, c:0.4, r:0.15 };
+  $('resetBtn').addEventListener('click', () => {
+    for (const k of Object.keys(defaults)) $(k).value = defaults[k];
+    updatePreview(); calculate();
+  });
+  $('calcBtn').addEventListener('click', calculate);
+
+  ['L','W','H','a','b','c','r'].forEach(id => {
+    $(id).addEventListener('input', () => { updatePreview(); });
+    $(id).addEventListener('change', calculate);
+  });
+
+  updatePreview();
+  calculate();
+</script>
+</body>
+</html>
